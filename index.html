@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f1f3d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="إدارة سَطر" />
+  <link id="adminAppleIcon" rel="apple-touch-icon" href="" />
+  <link id="adminFavicon" rel="icon" type="image/svg+xml" href="" />
+  <title>لوحة التحكم الكاملة | متجر سَطر</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --navy: #0f1f3d;
+      --blue: #1d63ed;
+      --danger: #dc2626;
+      --success: #0f766e;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Cairo", sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+
+    /* شاشة التحميل وشعار الوميض */
+    #adminSplash {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, var(--navy) 0%, #19366b 100%);
+      color: #fff;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    #adminSplash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo {
+      width: 90px;
+      height: 90px;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.25);
+      animation: pulseBlink 1.35s ease-in-out infinite;
+    }
+    .splash-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .splash-title {
+      font-weight: 800;
+      font-size: 1.25rem;
+      animation: pulseBlink 1.35s ease-in-out infinite;
+    }
+    @keyframes pulseBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.28; transform: scale(0.95); }
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 18px; }
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px;
+      box-shadow: 0 10px 28px rgba(15, 31, 61, 0.06); margin-bottom: 20px;
+    }
+    .login-card { width: 100%; max-width: 420px; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .tab-btn {
+      padding: 10px 18px; border-radius: 12px; border: 1px solid var(--border);
+      background: #fff; font-family: inherit; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-box { background: var(--surface); padding: 18px; border-radius: var(--radius); border: 1px solid var(--border); }
+    .stat-num { font-size: 1.75rem; font-weight: 800; color: var(--blue); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-weight: 700; margin-bottom: 5px; font-size: 0.9rem; color: var(--navy); }
+    input, textarea, select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-family: inherit; font-size: 0.94rem; background: #fff;
+    }
+    textarea { min-height: 85px; }
+    .btn {
+      padding: 10px 16px; border-radius: 10px; border: none;
+      font-family: inherit; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #e2e8f0; color: var(--navy); }
+    .item-row {
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 14px; background: #f8fafc;
+    }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .msg { font-weight: 700; color: var(--success); margin-top: 8px; font-size: 0.9rem; }
+    .ad-thumb { width: 120px; height: 70px; object-fit: cover; border-radius: 8px; margin-left: 12px; }
+    .chat-box { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 12px; }
+    .chat-msgs { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+    .bubble { padding: 7px 11px; border-radius: 10px; font-size: 0.88rem; max-width: 82%; }
+    .b-admin { background: var(--blue); color: #fff; align-self: flex-start; }
+    .b-client { background: #e2e8f0; color: var(--navy); align-self: flex-end; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة التحميل مع الشعار الوامض -->
+  <div id="adminSplash" aria-live="polite">
+    <div class="splash-logo"><img id="adminSplashImg" src="" alt="سَطر" /></div>
+    <div class="splash-title">متجر سَطر — الإدارة</div>
+    <div style="font-size:0.86rem;color:#cbd5e1;">جاري التحميل...</div>
+  </div>
+
+  <div class="login-wrap" id="loginView">
+    <div class="card login-card">
+      <h2 style="margin-bottom:6px;">تسجيل دخول الإدارة</h2>
+      <p style="color:var(--muted);margin-bottom:16px;font-size:0.9rem;">دخول المشرف للتحكم الكامل بالمتجر والطلبات.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label>البريد الإلكتروني</label>
+          <input type="email" id="adminEmail" required />
+        </div>
+        <div class="field">
+          <label>كلمة المرور</label>
+          <input type="password" id="adminPass" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">دخول</button>
+        <div class="msg" id="loginMsg" style="color:var(--danger);"></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="container" id="dashboardView" style="display:none;">
+    <div class="topbar">
+      <div>
+        <h1>لوحة التحكم الكاملة</h1>
+        <span style="color:var(--muted);font-size:0.9rem;">إدارة الإعلانات، الباقات، الهوية، والطلبات والمحادثات</span>
+      </div>
+      <button type="button" class="btn btn-outline" id="logoutBtn">تسجيل خروج</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box"><div>إجمالي الطلبات</div><div class="stat-num" id="stTotalOrders">0</div></div>
+      <div class="stat-box"><div>طلبات جديدة</div><div class="stat-num" id="stNewOrders">0</div></div>
+      <div class="stat-box"><div>الباقات النشطة</div><div class="stat-num" id="stPackages">0</div></div>
+      <div class="stat-box"><div>الإعلانات المتحركة</div><div class="stat-num" id="stAds">0</div></div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="tabOrders">الطلبات والمحادثات</button>
+      <button type="button" class="tab-btn" data-tab="tabAds">الإعلانات والصور</button>
+      <button type="button" class="tab-btn" data-tab="tabPackages">الباقات</button>
+      <button type="button" class="tab-btn" data-tab="tabSettings">إعدادات المتجر</button>
+    </div>
+
+    <!-- 1. الطلبات والمحادثات -->
+    <div class="tab-panel active" id="tabOrders">
+      <div class="card">
+        <h3 style="margin-bottom:14px;">جميع الطلبات</h3>
+        <div id="adminOrdersList">جاري التحميل...</div>
+      </div>
+    </div>
+
+    <!-- 2. الإعلانات والصور (رفع من المعرض/الجهاز أو رابط) -->
+    <div class="tab-panel" id="tabAds">
+      <div class="card">
+        <h3 style="margin-bottom:14px;">إضافة إعلان جديد أعلى المتجر</h3>
+        <form id="addAdForm" class="grid-2">
+          <div class="field">
+            <label>عنوان الإعلان</label>
+            <input type="text" id="adTitle" required placeholder="مثال: خصم خاص لمشاريع التخرج" />
+          </div>
+          <div class="field">
+            <label>نص الإعلان</label>
+            <input type="text" id="adSubtitle" placeholder="تفاصيل سريعة للعرض أو التنبيه" />
+          </div>
+          <div class="field">
+            <label>رفع صورة من معرض الصور / الجهاز</label>
+            <input type="file" id="adFile" accept="image/*" />
+          </div>
+          <div class="field">
+            <label>أو رابط صورة مباشر (اختياري)</label>
+            <input type="url" id="adUrl" placeholder="https://..." />
+          </div>
+          <div class="field">
+            <label>ترتيب العرض</label>
+            <input type="number" id="adOrder" value="1" />
+          </div>
+          <div style="grid-column:1/-1;">
+            <button type="submit" class="btn btn-primary">إضافة الإعلان</button>
+            <div class="msg" id="adMsg"></div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:14px;">الإعلانات الحالية</h3>
+        <div id="adminAdsList">جاري التحميل...</div>
+      </div>
+    </div>
+
+    <!-- 3. الباقات -->
+    <div class="tab-panel" id="tabPackages">
+      <div class="card">
+        <h3 style="margin-bottom:14px;">إضافة باقة جديدة</h3>
+        <form id="addPkgForm" class="grid-2">
+          <div class="field"><label>اسم الباقة</label><input id="pkgName" required /></div>
+          <div class="field"><label>الوسم</label><input id="pkgTag" placeholder="الأكثر طلباً" /></div>
+          <div class="field"><label>السعر</label><input id="pkgPrice" required placeholder="مثال: يبدأ من 200 ريال" /></div>
+          <div class="field"><label>مدة التنفيذ</label><input id="pkgDuration" required placeholder="مثال: 5 إلى 10 أيام" /></div>
+          <div class="field"><label>الترتيب</label><input id="pkgOrder" type="number" value="1" /></div>
+          <div class="field"><label>الوصف</label><input id="pkgDesc" required /></div>
+          <div class="field" style="grid-column:1/-1;">
+            <label>المميزات (كل ميزة في سطر)</label>
+            <textarea id="pkgFeatures"></textarea>
+          </div>
+          <div style="grid-column:1/-1;">
+            <button type="submit" class="btn btn-primary">حفظ الباقة</button>
+            <div class="msg" id="pkgMsg"></div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:14px;">الباقات الحالية</h3>
+        <div id="adminPkgsList">جاري التحميل...</div>
+      </div>
+    </div>
+
+    <!-- 4. إعدادات المتجر -->
+    <div class="tab-panel" id="tabSettings">
+      <div class="card">
+        <h3 style="margin-bottom:14px;">التحكم في هوية المتجر والواجهة</h3>
+        <form id="settingsForm" class="grid-2">
+          <div class="field"><label>اسم المتجر</label><input id="setBrandName" /></div>
+          <div class="field"><label>الوصف الفرعي</label><input id="setBrandSub" /></div>
+          <div class="field"><label>رابط الشعار (أو اختر صورة)</label><input id="setLogoUrl" /></div>
+          <div class="field"><label>رفع شعار من الجهاز</label><input type="file" id="setLogoFile" accept="image/*" /></div>
+          <div class="field" style="grid-column:1/-1;"><label>العنوان الرئيسي</label><input id="setHeroTitle" /></div>
+          <div class="field" style="grid-column:1/-1;"><label>النص الفرعي</label><textarea id="setHeroSubtitle"></textarea></div>
+          <div class="field"><label>نص العرض / الخصم</label><input id="setPromoText" /></div>
+          <div class="field"><label>نطاق الأسعار</label><input id="setPriceRange" /></div>
+          <div style="grid-column:1/-1;">
+            <button type="submit" class="btn btn-primary">حفظ كافة الإعدادات</button>
+            <div class="msg" id="setMsg"></div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, arrayUnion
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBYdzLD7rbEYxvJav99-6bc0OLECK3fDa0",
+      authDomain: "satr-399eb.firebaseapp.com",
+      projectId: "satr-399eb",
+      storageBucket: "satr-399eb.firebasestorage.app",
+      messagingSenderId: "440630094516",
+      appId: "1:440630094516:web:993cb12898e14f0663c5e1",
+      measurementId: "G-25P7PCG5KD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const fallbackLogo = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f1f3d"/><stop offset="100%" stop-color="#1d63ed"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#bg)"/><text x="256" y="255" text-anchor="middle" fill="#ffffff" font-family="Cairo, Arial, sans-serif" font-size="92" font-weight="800">سَطر</text><text x="256" y="365" text-anchor="middle" fill="#dbeafe" font-family="Cairo, Arial, sans-serif" font-size="40" font-weight="700">SATR</text></svg>`);
+    adminSplashImg.src = fallbackLogo;
+    adminAppleIcon.href = fallbackLogo;
+    adminFavicon.href = fallbackLogo;
+
+    function closeAdminSplash() {
+      adminSplash.classList.add("hidden");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await signInWithEmailAndPassword(auth, adminEmail.value.trim(), adminPass.value);
+      } catch {
+        loginMsg.textContent = "بيانات الدخول غير صحيحة.";
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        loginView.style.display = "none";
+        dashboardView.style.display = "block";
+        await loadAll();
+      } else {
+        loginView.style.display = "grid";
+        dashboardView.style.display = "none";
+      }
+      setTimeout(closeAdminSplash, 250);
+    });
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function loadAll() {
+      await Promise.all([loadOrders(), loadAds(), loadPackages(), loadSettings()]);
+    }
+
+    async function loadOrders() {
+      const snap = await getDocs(query(collection(db, "orders"), orderBy("createdAt", "desc")));
+      const list = document.getElementById("adminOrdersList");
+      list.innerHTML = "";
+      let newCnt = 0;
+
+      snap.docs.forEach(docSnap => {
+        const o = docSnap.data();
+        if (o.status === "طلب جديد") newCnt++;
+
+        const msgsHtml = (o.messages || []).map(m => `
+          <div class="bubble ${m.sender === "admin" ? "b-admin" : "b-client"}">
+            <div>${m.text}</div>
+            <small style="opacity:0.75;">${m.sender === "admin" ? "أنت" : "العميل"} • ${m.time || ""}</small>
+          </div>
+        `).join("");
+
+        const div = document.createElement("div");
+        div.className = "item-row";
+        div.innerHTML = `
+          <div><strong>${o.orderCode}</strong> — ${o.fullName} | ${o.email} | ${o.phone}</div>
+          <div style="font-size:0.9rem;color:#475569;margin:4px 0;">
+            الباقة: <strong>${o.packageName}</strong> | تاريخ الطلب: ${o.orderedAtText || "—"} | الميزانية: ${o.budget || "—"}
+          </div>
+          <div style="background:#fff;padding:10px;border-radius:10px;margin:8px 0;">${o.details}</div>
+          <div class="grid-2">
+            <div>
+              <label>حالة الطلب</label>
+              <select class="ord-status">
+                ${["طلب جديد", "بانتظار الدفعة الأولى 50%", "قيد التنفيذ", "جاهز للمعاينة", "مكتمل", "ملغي"]
+                  .map(st => `<option ${o.status === st ? "selected" : ""}>${st}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label>المتوقع وصول / تسليم الطلب</label>
+              <input type="text" class="ord-arrival" value="${o.expectedArrival || ""}" placeholder="مثال: خلال 5 أيام أو 25 ديسمبر" />
+            </div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-primary save-ord-btn">حفظ الحالة وموعد الوصول</button>
+            <button type="button" class="btn btn-danger del-ord-btn">حذف الطلب</button>
+          </div>
+          <div class="chat-box">
+            <strong style="font-size:0.9rem;">محادثة العميل</strong>
+            <div class="chat-msgs">${msgsHtml}</div>
+            <div style="display:flex;gap:8px;">
+              <input type="text" class="adm-chat-inp" placeholder="اكتب رداً للعميل..." />
+              <button type="button" class="btn btn-outline send-adm-chat">إرسال رد</button>
+            </div>
+          </div>
+        `;
+
+        div.querySelector(".save-ord-btn").addEventListener("click", async () => {
+          await updateDoc(doc(db, "orders", docSnap.id), {
+            status: div.querySelector(".ord-status").value,
+            expectedArrival: div.querySelector(".ord-arrival").value.trim()
+          });
+          alert("تم تحديث حالة الطلب وموعد الوصول المتوقع.");
+          loadOrders();
+        });
+
+        div.querySelector(".del-ord-btn").addEventListener("click", async () => {
+          if (confirm("حذف الطلب نهائياً؟")) {
+            await deleteDoc(doc(db, "orders", docSnap.id));
+            loadOrders();
+          }
+        });
+
+        div.querySelector(".send-adm-chat").addEventListener("click", async () => {
+          const inp = div.querySelector(".adm-chat-inp");
+          const txt = inp.value.trim();
+          if (!txt) return;
+          await updateDoc(doc(db, "orders", docSnap.id), {
+            messages: arrayUnion({
+              sender: "admin",
+              text: txt,
+              time: new Date().toLocaleString("ar-SA")
+            })
+          });
+          inp.value = "";
+          loadOrders();
+        });
+
+        list.appendChild(div);
+      });
+
+      stTotalOrders.textContent = snap.size;
+      stNewOrders.textContent = newCnt;
+    }
+
+    document.getElementById("addAdForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      let imgSrc = adUrl.value.trim();
+      if (adFile.files && adFile.files[0]) {
+        imgSrc = await fileToBase64(adFile.files[0]);
+      }
+      if (!imgSrc) {
+        adMsg.textContent = "اختر صورة من المعرض أو ضع رابط صورة.";
+        return;
+      }
+      await addDoc(collection(db, "ads"), {
+        title: adTitle.value.trim(),
+        subtitle: adSubtitle.value.trim(),
+        imageUrl: imgSrc,
+        order: Number(adOrder.value) || 1
+      });
+      e.target.reset();
+      adMsg.textContent = "تمت إضافة الإعلان للمتجر.";
+      loadAds();
+    });
+
+    async function loadAds() {
+      const snap = await getDocs(query(collection(db, "ads"), orderBy("order", "asc")));
+      const list = document.getElementById("adminAdsList");
+      list.innerHTML = "";
+      stAds.textContent = snap.size;
+
+      snap.docs.forEach(d => {
+        const a = d.data();
+        const div = document.createElement("div");
+        div.className = "item-row";
+        div.style.display = "flex";
+        div.style.justifyContent = "space-between";
+        div.style.alignItems = "center";
+        div.innerHTML = `
+          <div style="display:flex;align-items:center;">
+            <img src="${a.imageUrl}" class="ad-thumb" alt="" />
+            <div><strong>${a.title}</strong><div style="font-size:0.88rem;color:#64748b;">${a.subtitle || ""}</div></div>
+          </div>
+          <button type="button" class="btn btn-danger del-ad">حذف</button>
+        `;
+        div.querySelector(".del-ad").addEventListener("click", async () => {
+          await deleteDoc(doc(db, "ads", d.id));
+          loadAds();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("addPkgForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const features = pkgFeatures.value.split("\n").map(s => s.trim()).filter(Boolean);
+      await addDoc(collection(db, "packages"), {
+        name: pkgName.value.trim(),
+        tag: pkgTag.value.trim(),
+        price: pkgPrice.value.trim(),
+        duration: pkgDuration.value.trim(),
+        order: Number(pkgOrder.value) || 1,
+        desc: pkgDesc.value.trim(),
+        features
+      });
+      e.target.reset();
+      pkgMsg.textContent = "تمت إضافة الباقة.";
+      loadPackages();
+    });
+
+    async function loadPackages() {
+      const snap = await getDocs(query(collection(db, "packages"), orderBy("order", "asc")));
+      const list = document.getElementById("adminPkgsList");
+      list.innerHTML = "";
+      stPackages.textContent = snap.size;
+      snap.docs.forEach(d => {
+        const p = d.data();
+        const div = document.createElement("div");
+        div.className = "item-row";
+        div.innerHTML = `
+          <div><strong>${p.name}</strong> — ${p.price} (${p.duration})</div>
+          <div class="row-actions"><button type="button" class="btn btn-danger del-p">حذف</button></div>
+        `;
+        div.querySelector(".del-p").addEventListener("click", async () => {
+          await deleteDoc(doc(db, "packages", d.id));
+          loadPackages();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    async function loadSettings() {
+      const snap = await getDoc(doc(db, "settings", "general"));
+      if (!snap.exists()) return;
+      const s = snap.data();
+      setBrandName.value = s.brandName || "";
+      setBrandSub.value = s.brandSub || "";
+      setLogoUrl.value = s.logoUrl || "";
+      setHeroTitle.value = s.heroTitle || "";
+      setHeroSubtitle.value = s.heroSubtitle || "";
+      setPromoText.value = s.promoText || "";
+      setPriceRange.value = s.priceRange || "";
+      if (s.logoUrl) {
+        adminSplashImg.src = s.logoUrl;
+        adminAppleIcon.href = s.logoUrl;
+        adminFavicon.href = s.logoUrl;
+      }
+    }
+
+    document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      let logoVal = setLogoUrl.value.trim();
+      if (setLogoFile.files && setLogoFile.files[0]) {
+        logoVal = await fileToBase64(setLogoFile.files[0]);
+      }
+      await setDoc(doc(db, "settings", "general"), {
+        brandName: setBrandName.value.trim(),
+        brandSub: setBrandSub.value.trim(),
+        logoUrl: logoVal,
+        heroTitle: setHeroTitle.value.trim(),
+        heroSubtitle: setHeroSubtitle.value.trim(),
+        promoText: setPromoText.value.trim(),
+        priceRange: setPriceRange.value.trim()
+      }, { merge: true });
+      if (logoVal) {
+        adminSplashImg.src = logoVal;
+        adminAppleIcon.href = logoVal;
+        adminFavicon.href = logoVal;
+      }
+      setMsg.textContent = "تم حفظ الإعدادات وتحديث المتجر.";
+    });
+  </script>
+</body>
+</html>
